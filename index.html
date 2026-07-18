@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="JOKAL QA - Daily Barista Stock Management">
+<link rel="manifest" href="manifest.json">
+<title>JOKAL QA</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f5;color:#333}
+#app{max-width:480px;margin:0 auto;padding:16px}
+header{background:#1a1a2e;color:#fff;padding:20px;border-radius:12px;margin-bottom:16px;text-align:center}
+header h1{font-size:22px;letter-spacing:2px}
+header p{font-size:13px;opacity:.8;margin-top:4px}
+.card{background:#fff;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h3{font-size:14px;color:#888;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px}
+.status-badge{display:inline-block;padding:6px 16px;border-radius:20px;font-size:14px;font-weight:600;margin-bottom:16px}
+.status-badge.done{background:#e8f5e9;color:#2e7d32}
+.status-badge.pending{background:#fff3e0;color:#e65100}
+.stock-table{width:100%;border-collapse:collapse}
+.stock-table td{padding:8px 0;font-size:15px;border-bottom:1px solid #eee}
+.stock-table td:last-child{text-align:right;font-weight:600}
+.stock-table tr:last-child td{border-bottom:none}
+.info-row{display:flex;justify-content:space-between;padding:8px 0;font-size:14px;color:#666}
+.info-row span:last-child{font-weight:600;color:#333}
+.btn-group{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;text-align:center}
+.btn:active{opacity:.8}
+.btn-primary{background:#1a1a2e;color:#fff}
+.btn-success{background:#2e7d32;color:#fff}
+.btn-danger{background:#c62828;color:#fff}
+.btn-outline{background:transparent;color:#1a1a2e;border:2px solid #1a1a2e}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+dialog{border:none;border-radius:16px;padding:24px;max-width:420px;width:90vw}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{font-size:18px;margin-bottom:20px;text-align:center}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;font-weight:600;color:#666;margin-bottom:4px}
+.form-group input,.form-group select{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:15px;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:#1a1a2e}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dialog-actions{display:flex;gap:10px;margin-top:20px}
+.dialog-actions .btn{flex:1}
+.section-title{font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #eee}
+.current-stock-display{padding:12px;background:#f8f8f8;border-radius:8px;margin-bottom:16px}
+.stock-item{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
+.stock-item span:last-child{font-weight:600}
+.history-list{max-height:400px;overflow-y:auto}
+.history-item{padding:14px;border-bottom:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.history-item:last-child{border-bottom:none}
+.history-item:active{background:#f5f5f5}
+.history-date{font-weight:600;font-size:15px}
+.history-arrow{color:#aaa;font-size:18px}
+.report-content{font-size:13px;line-height:1.6}
+.report-content table{width:100%;border-collapse:collapse;margin:8px 0}
+.report-content td{padding:4px 8px;border:1px solid #ddd}
+.report-content td:last-child{text-align:right;font-weight:600}
+.purchase-list{max-height:180px;overflow-y:auto;margin-bottom:12px;border-bottom:1px solid #eee;padding-bottom:8px}
+.purchase-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+.purchase-row:last-child{border-bottom:none}
+.purchase-info{flex:1}
+.purchase-actions{display:flex;gap:6px}
+.btn-sm{padding:4px 10px;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;background:#e0e0e0;color:#333}
+.btn-sm:active{opacity:.8}
+.btn-del{background:#ffebee;color:#c62828}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <h1>JOKAL QA</h1>
+    <p id="header-date">-</p>
+  </header>
+
+  <div id="dashboard" class="card">
+    <div id="opening-status" class="status-badge pending">Belum Opening</div>
+
+    <h3>Current Stock</h3>
+    <table class="stock-table">
+      <tr><td>Cup</td><td id="stock-cup">0</td></tr>
+      <tr><td>Robusta</td><td id="stock-robusta">0</td></tr>
+      <tr><td>Batch Espresso</td><td id="stock-batchEspresso">0</td></tr>
+      <tr><td>Houseblend</td><td id="stock-houseblend">0</td></tr>
+      <tr><td>Toast</td><td id="stock-toast">0</td></tr>
+    </table>
+
+    <div class="info-row">
+      <span>Purchase Count</span>
+      <span id="purchase-count">0</span>
+    </div>
+
+    <div class="btn-group">
+      <button id="btn-opening" class="btn btn-primary">Opening</button>
+      <button id="btn-purchase" class="btn btn-primary" disabled>Purchase</button>
+      <button id="btn-closing" class="btn btn-danger" disabled>Closing QA</button>
+      <button id="btn-history" class="btn btn-outline">History</button>
+      <button id="btn-reset" class="btn btn-outline">Reset QA</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="dialog-opening">
+  <h2>Opening</h2>
+  <div class="form-group">
+    <label for="opening-cup">Cup</label>
+    <input type="number" id="opening-cup" min="0" value="0">
+  </div>
+  <div class="form-group">
+    <label for="opening-robusta">Robusta</label>
+    <input type="number" id="opening-robusta" min="0" value="0">
+  </div>
+  <div class="form-group">
+    <label for="opening-batchEspresso">Batch Espresso</label>
+    <input type="number" id="opening-batchEspresso" min="0" value="0">
+  </div>
+  <div class="form-group">
+    <label for="opening-houseblend">Houseblend</label>
+    <input type="number" id="opening-houseblend" min="0" value="0">
+  </div>
+  <div class="form-group">
+    <label for="opening-toast">Toast</label>
+    <input type="number" id="opening-toast" min="0" value="0">
+  </div>
+  <div class="dialog-actions">
+    <button id="btn-opening-cancel" class="btn btn-outline">Cancel</button>
+    <button id="btn-opening-save" class="btn btn-success">SAVE OPENING</button>
+  </div>
+</dialog>
+
+<dialog id="dialog-purchase">
+  <h2>Purchase</h2>
+  <div id="purchase-list" class="purchase-list"></div>
+  <div class="form-group">
+    <label for="purchase-category">Category</label>
+    <select id="purchase-category">
+      <option value="cup">Cup</option>
+      <option value="robusta">Robusta</option>
+      <option value="houseblend">Houseblend</option>
+      <option value="toast">Toast</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="purchase-quantity">Quantity</label>
+    <input type="number" id="purchase-quantity" min="1" value="1">
+  </div>
+  <div class="form-group">
+    <label for="purchase-notes">Notes</label>
+    <input type="text" id="purchase-notes" placeholder="Optional" maxlength="100">
+  </div>
+  <div class="dialog-actions">
+    <button id="btn-purchase-cancel" class="btn btn-outline">Cancel</button>
+    <button id="btn-purchase-save" class="btn btn-success">SAVE PURCHASE</button>
+  </div>
+</dialog>
+
+<dialog id="dialog-closing">
+  <h2>Closing QA</h2>
+  <div class="current-stock-display" id="closing-current-stock">
+    <div class="stock-item"><span>Cup</span><span id="closing-current-cup">0</span></div>
+    <div class="stock-item"><span>Robusta</span><span id="closing-current-robusta">0</span></div>
+    <div class="stock-item"><span>Batch Espresso</span><span id="closing-current-batchEspresso">0</span></div>
+    <div class="stock-item"><span>Houseblend</span><span id="closing-current-houseblend">0</span></div>
+    <div class="stock-item"><span>Toast</span><span id="closing-current-toast">0</span></div>
+  </div>
+  <p style="font-size:13px;color:#888;margin-bottom:12px">Masukkan stock fisik</p>
+  <div class="form-group">
+    <label for="closing-cup">Physical Cup</label>
+    <input type="number" id="closing-cup" min="0" value="0">
+  </div>
+  <div class="form-group">
+    <label for="closing-robusta">Physical Robusta</label>
+    <input type="number" id="closing-robusta" min="0" value="0">
+  </div>
+  <div class="form-group">
+    <label for="closing-batchEspresso">Physical Batch Espresso</label>
+    <input type="number" id="closing-batchEspresso" min="0" value="0">
+  </div>
+  <div class="form-group">
+    <label for="closing-houseblend">Physical Houseblend</label>
+    <input type="number" id="closing-houseblend" min="0" value="0">
+  </div>
+  <div class="form-group">
+    <label for="closing-toast">Physical Toast</label>
+    <input type="number" id="closing-toast" min="0" value="0">
+  </div>
+  <div class="dialog-actions">
+    <button id="btn-closing-cancel" class="btn btn-outline">Cancel</button>
+    <button id="btn-closing-save" class="btn btn-danger">FINISH QA</button>
+  </div>
+</dialog>
+
+<dialog id="dialog-history">
+  <h2>History</h2>
+  <div id="history-list" class="history-list">
+    <p style="text-align:center;color:#888;padding:20px">Belum ada history</p>
+  </div>
+  <div class="dialog-actions">
+    <button id="btn-history-close" class="btn btn-outline" style="flex:1">Close</button>
+    <button id="btn-history-reset" class="btn btn-danger" style="flex:1">Reset History</button>
+  </div>
+</dialog>
+
+<dialog id="dialog-report">
+  <h2 id="report-title">-</h2>
+  <div id="report-content" class="report-content"></div>
+  <div class="dialog-actions">
+    <button id="btn-report-back" class="btn btn-outline">Back</button>
+    <button id="btn-report-copy" class="btn btn-primary">COPY REPORT</button>
+  </div>
+</dialog>
+
+<script>
+var DB = 'jokal-qa-v2';
+var VER = 1;
+var db = null;
+var busy = false;
+var curRep = null;
+var editIdx = -1;
+var BEAN_PER_BATCH = 18;
+var BATCH_ML = 55;
+var I = ['cup','robusta','batchEspresso','houseblend','toast'];
+var L = {cup:'Cup',robusta:'Robusta',batchEspresso:'Batch Espresso',houseblend:'Houseblend',toast:'Toast'};
+
+function beanEq(bean, batch){ return bean + batch * BEAN_PER_BATCH / BATCH_ML; }
+
+function openDB(){
+  return new Promise(function(ok,no){
+    var r = indexedDB.open(DB, VER);
+    r.onupgradeneeded = function(e){
+      var d = e.target.result;
+      if(!d.objectStoreNames.contains('today')) d.createObjectStore('today', {keyPath:'id'});
+      if(!d.objectStoreNames.contains('history')) d.createObjectStore('history', {keyPath:'date'});
+    };
+    r.onsuccess = function(e){ db = e.target.result; ok(db); };
+    r.onerror = function(e){ no(e.target.error); };
+  });
+}
+
+function get(store, key){
+  return new Promise(function(ok,no){
+    var r = db.transaction(store,'readonly').objectStore(store).get(key);
+    r.onsuccess = function(){ ok(r.result); };
+    r.onerror = function(e){ no(e.target.error); };
+  });
+}
+
+function set(store, data){
+  return new Promise(function(ok,no){
+    var r = db.transaction(store,'readwrite').objectStore(store).put(data);
+    r.onsuccess = function(){ ok(); };
+    r.onerror = function(e){ no(e.target.error); };
+  });
+}
+
+function all(store){
+  return new Promise(function(ok,no){
+    var r = db.transaction(store,'readonly').objectStore(store).getAll();
+    r.onsuccess = function(){ ok(r.result || []); };
+    r.onerror = function(e){ no(e.target.error); };
+  });
+}
+
+function today(){
+  var d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function fmt(s){
+  var p = s.split('-'), m = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'], d = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  return d[new Date(p[0],p[1]-1,p[2]).getDay()]+', '+parseInt(p[2])+' '+m[parseInt(p[1])-1]+' '+p[0];
+}
+
+function getNum(id){
+  var v = document.getElementById(id).value.trim();
+  if(v === '') return 0;
+  var n = Number(v);
+  if(!Number.isInteger(n) || n < 0) return NaN;
+  return n;
+}
+
+function getToday(){
+  return get('today','today').then(function(t){
+    var ds = today();
+    if(!t || t.date !== ds) t = {id:'today',date:ds,opening:null,purchase:[],closing:null};
+    return t;
+  });
+}
+
+function stok(o, ps){
+  var s = {}, pt = {};
+  I.forEach(function(k){ pt[k] = 0; });
+  if(ps) ps.forEach(function(p){ if(pt[p.category]!==undefined) pt[p.category] += p.quantity; });
+  I.forEach(function(k){
+    if(k==='robusta'){ s[k] = beanEq(o.robusta||0, o.batchEspresso||0) + pt[k]; }
+    else if(k==='batchEspresso'){ s[k] = o.batchEspresso||0; }
+    else{ s[k] = (o[k]||0) + pt[k]; }
+  });
+  return s;
+}
+
+function repData(r){
+  var pt = {};
+  I.forEach(function(k){ pt[k] = 0; });
+  if(r.purchase) r.purchase.forEach(function(p){ if(pt[p.category]!==undefined) pt[p.category] += p.quantity; });
+  var openEq = beanEq(r.opening.robusta||0, r.opening.batchEspresso||0);
+  var closeEq = beanEq(r.closing.robusta||0, r.closing.batchEspresso||0);
+  var used = {};
+  used.cup = (r.opening.cup||0) + pt.cup - (r.closing.cup||0);
+  used.robusta = openEq + pt.robusta - closeEq;
+  used.houseblend = (r.opening.houseblend||0) + pt.houseblend - (r.closing.houseblend||0);
+  used.toast = (r.opening.toast||0) + pt.toast - (r.closing.toast||0);
+  return {
+    date: r.date,
+    list: r.purchase,
+    pt: pt,
+    openEq: openEq,
+    closeEq: closeEq,
+    used: used,
+    raw: r
+  };
+}
+
+function repHTML(d){
+  var r = d.raw;
+  var h = '<div class="section-title">Opening</div><table>';
+  h += '<tr><td>Cup</td><td>'+(r.opening.cup||0)+'</td></tr>';
+  h += '<tr><td>Bean Robusta (g)</td><td>'+(r.opening.robusta||0)+'</td></tr>';
+  h += '<tr><td>Batch Espresso (ml)</td><td>'+(r.opening.batchEspresso||0)+'</td></tr>';
+  h += '<tr><td>Houseblend</td><td>'+(r.opening.houseblend||0)+'</td></tr>';
+  h += '<tr><td>Toast</td><td>'+(r.opening.toast||0)+'</td></tr>';
+  h += '</table><div class="section-title">Purchase</div>';
+  if(d.list && d.list.length){
+    h += '<table>';
+    d.list.forEach(function(p){
+      var pl = p.category==='robusta' ? 'Bean Robusta (g)' : (L[p.category]||p.category);
+      h += '<tr><td>'+pl+'</td><td>'+p.quantity+'</td></tr>';
+      if(p.notes) h += '<tr><td colspan="2" style="color:#888;font-style:italic;text-align:left">'+p.notes+'</td></tr>';
+    });
+    h += '</table>';
+  } else { h += '<p style="color:#888;padding:8px 0">Tidak ada purchase</p>'; }
+  h += '<div class="section-title">Closing</div><table>';
+  h += '<tr><td>Cup</td><td>'+(r.closing.cup||0)+'</td></tr>';
+  h += '<tr><td>Bean Robusta (g)</td><td>'+(r.closing.robusta||0)+'</td></tr>';
+  h += '<tr><td>Batch Espresso (ml)</td><td>'+(r.closing.batchEspresso||0)+'</td></tr>';
+  h += '<tr><td>Houseblend</td><td>'+(r.closing.houseblend||0)+'</td></tr>';
+  h += '<tr><td>Toast</td><td>'+(r.closing.toast||0)+'</td></tr>';
+  h += '</table><div class="section-title">Stock Used</div><table>';
+  h += '<tr><td>Cup Used</td><td>'+d.used.cup+'</td></tr>';
+  h += '<tr><td>Bean Robusta Used (g)</td><td>'+d.used.robusta.toFixed(2)+'</td></tr>';
+  h += '<tr><td>Houseblend Used</td><td>'+d.used.houseblend+'</td></tr>';
+  h += '<tr><td>Toast Used</td><td>'+d.used.toast+'</td></tr>';
+  h += '</table>';
+  return h;
+}
+
+function repText(d){
+  var r = d.raw;
+  var t = 'Opening\n';
+  t += 'Cup: '+(r.opening.cup||0)+'\n';
+  t += 'Bean Robusta (g): '+(r.opening.robusta||0)+'\n';
+  t += 'Batch Espresso (ml): '+(r.opening.batchEspresso||0)+'\n';
+  t += 'Houseblend: '+(r.opening.houseblend||0)+'\n';
+  t += 'Toast: '+(r.opening.toast||0)+'\n';
+  t += '\nPurchase\n';
+  if(d.list && d.list.length){
+    d.list.forEach(function(p){
+      var pl = p.category==='robusta' ? 'Bean Robusta (g)' : (L[p.category]||p.category);
+      t += pl+': '+p.quantity+'\n';
+      if(p.notes) t += '  '+p.notes+'\n';
+    });
+  } else { t += 'Tidak ada purchase\n'; }
+  t += '\nClosing\n';
+  t += 'Cup: '+(r.closing.cup||0)+'\n';
+  t += 'Bean Robusta (g): '+(r.closing.robusta||0)+'\n';
+  t += 'Batch Espresso (ml): '+(r.closing.batchEspresso||0)+'\n';
+  t += 'Houseblend: '+(r.closing.houseblend||0)+'\n';
+  t += 'Toast: '+(r.closing.toast||0)+'\n';
+  t += '\nStock Used\n';
+  t += 'Cup Used: '+d.used.cup+'\n';
+  t += 'Bean Robusta Used (g): '+d.used.robusta.toFixed(2)+'\n';
+  t += 'Houseblend Used: '+d.used.houseblend+'\n';
+  t += 'Toast Used: '+d.used.toast+'\n';
+  return t;
+}
+
+function dash(){
+  var ds = today();
+  document.getElementById('header-date').textContent = fmt(ds);
+  return getToday().then(function(t){
+    var opened = t.opening != null;
+    document.getElementById('opening-status').className = 'status-badge ' + (opened?'done':'pending');
+    document.getElementById('opening-status').textContent = opened ? 'Sudah Opening' : 'Belum Opening';
+    document.getElementById('btn-opening').disabled = false;
+    document.getElementById('btn-purchase').disabled = !opened;
+    document.getElementById('btn-closing').disabled = !opened;
+    document.getElementById('btn-reset').disabled = !opened;
+    var pc = t.purchase.length;
+    document.getElementById('purchase-count').textContent = pc > 0 ? pc : 'No purchases today.';
+    var sk = stok(t.opening||{}, t.purchase);
+    I.forEach(function(k){ document.getElementById('stock-'+k).textContent = Math.round(sk[k]); });
+  }).catch(function(e){
+    alert('Gagal memuat dashboard: '+(e.message||'unknown'));
+  });
+}
+
+function openOpen(){
+  getToday().then(function(t){
+    I.forEach(function(k){ document.getElementById('opening-'+k).value = (t.opening && t.opening[k]) || 0; });
+    document.getElementById('dialog-opening').showModal();
+    document.getElementById('opening-cup').focus();
+  }).catch(function(e){
+    alert('Error: '+(e.message||'unknown'));
+  });
+}
+
+function saveOpen(){
+  if(busy) return;
+  var o = {}, valid = true;
+  I.forEach(function(k){
+    var n = getNum('opening-'+k);
+    if(isNaN(n)) valid = false;
+    o[k] = n;
+  });
+  if(!valid){ alert('Input tidak valid. Hanya bilangan bulat positif.'); return; }
+  busy = true;
+  getToday().then(function(t){
+    t.opening = o;
+    return set('today', t);
+  }).then(function(){
+    return dash();
+  }).then(function(){
+    document.getElementById('dialog-opening').close();
+  }).catch(function(e){
+    document.getElementById('dialog-opening').close();
+    alert('Gagal menyimpan opening: '+(e.message||'unknown'));
+  }).then(function(){ busy = false; });
+}
+
+function renderPurchases(){
+  getToday().then(function(t){
+    var el = document.getElementById('purchase-list');
+    if(!t.purchase || t.purchase.length===0){
+      el.innerHTML = '<p style="text-align:center;color:#888;padding:8px 0">No purchases today.</p>'; return;
+    }
+    var h = '';
+    t.purchase.forEach(function(p,i){
+      h += '<div class="purchase-row"><span class="purchase-info">'+(L[p.category]||p.category)+': '+p.quantity+(p.notes?' ('+p.notes+')':'')+'</span>';
+      h += '<span class="purchase-actions"><button class="btn-sm" onclick="editPurchase('+i+')">Edit</button><button class="btn-sm btn-del" onclick="deletePurchase('+i+')">Del</button></span></div>';
+    });
+    el.innerHTML = h;
+  });
+}
+
+function editPurchase(idx){
+  getToday().then(function(t){
+    var p = t.purchase[idx]; if(!p) return;
+    editIdx = idx;
+    document.getElementById('purchase-category').value = p.category;
+    document.getElementById('purchase-quantity').value = p.quantity;
+    document.getElementById('purchase-notes').value = p.notes||'';
+    document.getElementById('purchase-category').focus();
+  });
+}
+
+function deletePurchase(idx){
+  if(!confirm('Hapus purchase ini?')) return;
+  getToday().then(function(t){
+    t.purchase.splice(idx,1); return set('today',t);
+  }).then(function(){ return dash(); }).then(function(){ renderPurchases(); }).catch(function(e){ alert('Gagal: '+(e.message||'unknown')); });
+}
+
+function openBuy(){
+  editIdx = -1;
+  document.getElementById('purchase-quantity').value = 1;
+  document.getElementById('purchase-notes').value = '';
+  document.getElementById('purchase-category').selectedIndex = 0;
+  renderPurchases();
+  document.getElementById('dialog-purchase').showModal();
+  document.getElementById('purchase-category').focus();
+}
+
+function saveBuy(){
+  if(busy) return;
+  var cat = document.getElementById('purchase-category').value;
+  var qty = getNum('purchase-quantity');
+  if(!cat){ alert('Kategori harus dipilih.'); return; }
+  if(isNaN(qty) || qty < 1){ alert('Quantity harus bilangan bulat positif.'); return; }
+  busy = true;
+  getToday().then(function(t){
+    if(!t.opening) throw new Error('NO_OPEN');
+    if(editIdx>=0 && editIdx<t.purchase.length){
+      t.purchase[editIdx] = {category:cat,quantity:qty,notes:document.getElementById('purchase-notes').value.trim(),timestamp:Date.now()};
+      editIdx = -1;
+    } else {
+      t.purchase.push({category:cat,quantity:qty,notes:document.getElementById('purchase-notes').value.trim(),timestamp:Date.now()});
+    }
+    return set('today', t);
+  }).then(function(){
+    return dash();
+  }).then(function(){
+    renderPurchases();
+    document.getElementById('purchase-quantity').value = 1;
+    document.getElementById('purchase-notes').value = '';
+    document.getElementById('purchase-category').selectedIndex = 0;
+    document.getElementById('purchase-category').focus();
+  }).catch(function(e){
+    if(e.message==='NO_OPEN') alert('Opening belum dilakukan.');
+    else alert('Gagal menyimpan purchase: '+(e.message||'unknown'));
+  }).then(function(){ busy = false; });
+}
+
+function saveClosingDraft(t,p){
+  t.closing = p;
+  return set('today',t);
+}
+
+function openClose(){
+  getToday().then(function(t){
+    if(!t.opening){ alert('Opening belum dilakukan.'); return; }
+    var sk = stok(t.opening, t.purchase);
+    I.forEach(function(k){
+      document.getElementById('closing-current-'+k).textContent = Math.round(sk[k]);
+      document.getElementById('closing-'+k).value = (t.closing && t.closing[k]) || 0;
+    });
+    document.getElementById('dialog-closing').showModal();
+    document.getElementById('closing-cup').focus();
+  }).catch(function(e){
+    alert('Error: '+(e.message||'unknown'));
+  });
+}
+
+function saveClose(){
+  if(busy) return;
+  var p = {}, valid = true;
+  I.forEach(function(k){
+    var n = getNum('closing-'+k);
+    if(isNaN(n)) valid = false;
+    p[k] = n;
+  });
+  if(!valid){ alert('Input tidak valid. Hanya bilangan bulat positif.'); return; }
+  if(!confirm("Finish today's QA?")) return;
+  busy = true;
+  getToday().then(function(t){
+    if(!t.opening) throw new Error('NO_OPEN');
+    return get('history', t.date).then(function(h){
+      if(h) throw new Error('HIST_EXISTS');
+      t.closing = p;
+      return set('history', {date:t.date,opening:t.opening,purchase:t.purchase,closing:p});
+    }).then(function(){
+      return set('today', {id:'today',date:today(),opening:null,purchase:[],closing:null});
+    });
+  }).then(function(){
+    return dash();
+  }).then(function(){
+    document.getElementById('dialog-closing').close();
+  }).catch(function(e){
+    document.getElementById('dialog-closing').close();
+    if(e.message==='NO_OPEN') alert('Opening belum dilakukan.');
+    else if(e.message==='HIST_EXISTS') alert('History untuk hari ini sudah ada.');
+    else alert('Gagal menyimpan closing: '+(e.message||'unknown'));
+  }).then(function(){ busy = false; });
+}
+
+function resetQA(){
+  if(busy) return;
+  getToday().then(function(t){
+    if(!t.opening){ alert('Belum ada data QA untuk di-reset.'); return; }
+    if(!confirm('Reset QA?\n\nThis will delete all Opening, Purchase, and Closing data for today\'s QA. This action cannot be undone.')) return;
+    busy = true;
+    return set('today', {id:'today',date:today(),opening:null,purchase:[],closing:null});
+  }).then(function(){
+    if(!busy) return;
+    return dash();
+  }).then(function(){
+    if(busy) busy = false;
+  }).catch(function(e){
+    alert('Gagal reset: '+(e.message||'unknown'));
+    busy = false;
+  });
+}
+
+function resetHistory(){
+  if(!confirm('Reset History?\n\nThis will permanently delete all QA History reports. This action cannot be undone.')) return;
+  if(busy) return;
+  all('history').then(function(rs){
+    if(!rs || rs.length===0){ alert('No QA History available.'); return; }
+    busy = true;
+    var tx = db.transaction('history', 'readwrite');
+    tx.objectStore('history').clear().onsuccess = function(){
+      document.getElementById('history-list').innerHTML = '<p style="text-align:center;color:#888;padding:20px">No QA History available.</p>';
+      busy = false;
+    };
+    tx.onerror = function(e){ alert('Gagal reset history'); busy = false; };
+  });
+}
+
+function openHist(){
+  all('history').then(function(rs){
+    var el = document.getElementById('history-list');
+    if(!rs || rs.length===0){
+      el.innerHTML = '<p style="text-align:center;color:#888;padding:20px">Belum ada history</p>';
+    } else {
+      rs.sort(function(a,b){ return b.date.localeCompare(a.date); });
+      el.innerHTML = rs.map(function(r){
+        return '<div class="history-item" onclick="viewRep(\''+r.date+'\')"><span class="history-date">'+fmt(r.date)+'</span><span class="history-arrow">&rsaquo;</span></div>';
+      }).join('');
+    }
+    document.getElementById('dialog-history').showModal();
+  }).catch(function(e){
+    alert('Gagal memuat history: '+(e.message||'unknown'));
+  });
+}
+
+function viewRep(ds){
+  get('history', ds).then(function(r){
+    if(!r) return;
+    curRep = r;
+    document.getElementById('report-title').textContent = fmt(r.date);
+    document.getElementById('report-content').innerHTML = repHTML(repData(r));
+    document.getElementById('dialog-history').close();
+    document.getElementById('dialog-report').showModal();
+  }).catch(function(e){
+    alert('Gagal memuat report: '+(e.message||'unknown'));
+  });
+}
+
+function copyRep(){
+  if(!curRep) return;
+  var d = repData(curRep);
+  var tx = 'JOKAL QA REPORT\nTanggal: '+fmt(curRep.date)+'\n==============================\n\n'+repText(d);
+  navigator.clipboard.writeText(tx).then(function(){ alert('Report copied.'); }).catch(function(){ alert('Gagal copy report'); });
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  openDB().then(function(){ dash(); }).catch(function(e){ alert('Gagal membuka database: '+(e.message||'unknown')); });
+  document.getElementById('btn-opening').addEventListener('click', openOpen);
+  document.getElementById('btn-opening-cancel').addEventListener('click', function(){ document.getElementById('dialog-opening').close(); });
+  document.getElementById('btn-opening-save').addEventListener('click', saveOpen);
+  document.getElementById('btn-purchase').addEventListener('click', openBuy);
+  document.getElementById('btn-purchase-cancel').addEventListener('click', function(){ editIdx=-1; document.getElementById('dialog-purchase').close(); });
+  document.getElementById('btn-purchase-save').addEventListener('click', saveBuy);
+  document.getElementById('btn-closing').addEventListener('click', openClose);
+  document.getElementById('btn-closing-cancel').addEventListener('click', function(){
+    var p = {}; I.forEach(function(k){ p[k]=getNum('closing-'+k); });
+    getToday().then(function(t){ return saveClosingDraft(t,p); }).catch(function(){});
+    document.getElementById('dialog-closing').close();
+  });
+  document.getElementById('btn-closing-save').addEventListener('click', saveClose);
+  document.getElementById('btn-reset').addEventListener('click', resetQA);
+  document.getElementById('btn-history').addEventListener('click', openHist);
+  document.getElementById('btn-history-close').addEventListener('click', function(){ document.getElementById('dialog-history').close(); });
+  document.getElementById('btn-history-reset').addEventListener('click', resetHistory);
+  document.getElementById('btn-report-back').addEventListener('click', function(){ document.getElementById('dialog-report').close(); openHist(); });
+  document.getElementById('btn-report-copy').addEventListener('click', copyRep);
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+});
+
+window.viewRep = viewRep;
+</script>
+</body>
+</html>
